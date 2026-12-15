@@ -152,7 +152,7 @@ V.home = () => {
 };
 
 function habitBtn(hb, d) {
-  const on = !!(d.h || {})[hb.id], s = streak(hb.id);
+  const on = !!(d.h || {})[hb.id], s = (hb.target || 7) >= 3 ? streak(hb.id) : 0;
   return `<button class="habit ${on ? 'on' : ''}" data-habit="${esc(hb.id)}" aria-pressed="${on}" style="--c:var(--${hb.k})"><span class="chk">${ICON.check}</span><span><b>${esc(hb.t)}</b><small>${esc(hb.s || '')}</small></span>${s ? `<span class="streak">${fa(s)} روز پیاپی</span>` : ''}</button>`;
 }
 function taskRow(t, ws) {
@@ -166,7 +166,7 @@ V.today = () => {
     <div class="week">${Array.from({ length: 7 }, (_, i) => { const x = add(ws, i), dd = getDay(x), hs = KEYS.flatMap(k => AX(k).habits || []); return `<button data-day="${key(x)}" class="${key(x) === key(curDay) ? 'cur' : ''}" ${x > t ? 'disabled style="opacity:.35"' : ''}><span>${esc(fmt(x, { weekday: 'narrow' }))}</span><span class="pips">${hs.map(h => `<i class="${dd.h[h.id] ? 'on' : ''}"></i>`).join('') || '<i></i>'}</span></button>`; }).join('')}</div>`);
   const habits = KEYS.flatMap(k => (AX(k).habits || []).map(hb => ({ ...hb, k })));
   html += `<section class="sec"><h2>عادت‌ها</h2>${habits.map(hb => habitBtn(hb, d)).join('') || '<div class="card mut small">بعد از اتصال به مخزن داده‌ها، عادت‌ها اینجا می‌آیند.</div>'}`;
-  if (habits.some(h => h.sentence)) html += `<div class="lbl">جمله امشب<span>از تفکر قبل از خواب</span></div><input type="text" id="sentence" value="${esc(d.sentence)}" placeholder="یک جمله…">`;
+  const sh = habits.find(h => h.sentence); if (sh) html += `<div class="lbl">${esc(sh.sentenceLabel || 'جمله امشب')}<span>${esc(sh.short || '')}</span></div><input type="text" id="sentence" value="${esc(d.sentence)}" placeholder="یک جمله…">`;
   html += `</section><section class="sec"><h2>انرژی و حال</h2><div class="card">
     <div class="lbl" style="margin-top:0">انرژی<span>۱ خیلی کم · ۵ عالی</span></div><div class="scale">${[1, 2, 3, 4, 5].map(n => `<button data-scale="energy" data-n="${n}" class="${d.energy === n ? 'on' : ''}">${fa(n)}</button>`).join('')}</div>
     <div class="lbl">حال<span>۱ خیلی بد · ۵ عالی</span></div><div class="scale">${[1, 2, 3, 4, 5].map(n => `<button data-scale="mood" data-n="${n}" class="${d.mood === n ? 'on' : ''}">${fa(n)}</button>`).join('')}</div></div></section>`;
@@ -196,7 +196,7 @@ V.axis = k => {
     <form class="addrow" data-addtask="${k}"><input type="text" name="t" placeholder="کار تازه برای این محور" aria-label="کار تازه"><button>افزودن</button></form></div></section>`;
   for (const hb of a.habits || []) {
     let n = 0; for (let i = 0; i < 7; i++) { const x = add(ws, i); if (x <= today() && getDay(x).h[hb.id]) n++; }
-    html += `<section class="sec"><h2>${esc(hb.t)}</h2><div class="card"><div class="metric"><b class="num">${fa(n)}</b><span class="mut">از ${fa(hb.target || 7)} روز این هفته · ${fa(streak(hb.id))} روز پیاپی</span></div><div class="bar" style="margin-top:10px"><i style="width:${Math.min(100, n / (hb.target || 7) * 100)}%"></i></div>
+    html += `<section class="sec"><h2>${esc(hb.t)}</h2><div class="card"><div class="metric"><b class="num">${fa(n)}</b><span class="mut">از ${fa(hb.target || 7)} بار این هفته${(hb.target || 7) >= 3 ? ' · ' + fa(streak(hb.id)) + ' روز پیاپی' : ''}</span></div><div class="bar" style="margin-top:10px"><i style="width:${Math.min(100, n / (hb.target || 7) * 100)}%"></i></div>
       <div style="display:grid;grid-template-columns:repeat(28,1fr);gap:3px;margin-top:14px" aria-label="۲۸ روز اخیر">${Array.from({ length: 28 }, (_, i) => { const x = add(today(), i - 27); return `<i style="aspect-ratio:1;border-radius:3px;background:${getDay(x).h[hb.id] ? `var(--${k})` : 'var(--soft)'}"></i>`; }).join('')}</div><div class="mut small" style="margin-top:6px">۲۸ روز اخیر</div></div></section>`;
   }
   if ((a.habits || []).some(h => h.sentence)) {
@@ -222,7 +222,7 @@ V.review = () => {
   html += `<section class="sec"><div class="kpis">
     <div class="kpi"><small>زمان روی محورها</small><b class="num">${hr(st.total)} ساعت</b></div>
     <div class="kpi"><small>روزهای ثبت‌شده</small><b class="num">${fa(st.logged)} از ۷</b></div>
-    ${habits.slice(0, 2).map(h => `<div class="kpi"><small>${esc(h.short || h.t)}</small><b class="num">${fa(st.hab[h.id] || 0)} از ${fa(h.target || 7)}</b></div>`).join('')}
+    ${habits.map(h => `<div class="kpi"><small>${esc(h.short || h.t)}</small><b class="num">${fa(st.hab[h.id] || 0)} از ${fa(h.target || 7)}</b></div>`).join('')}
     <div class="kpi"><small>میانگین انرژی</small><b class="num">${st.en ? fa(Math.round(st.en * 10) / 10) : '–'}</b></div>
     <div class="kpi"><small>میانگین حال</small><b class="num">${st.md ? fa(Math.round(st.md * 10) / 10) : '–'}</b></div></div>
     <div class="card" style="margin-top:12px">${KEYS.map(k => { const b = budgetOf(k); return `<div style="margin:6px 0 12px;--c:var(--${k})"><div class="row small"><span><i class="dot" style="background:var(--${k})"></i> ${esc(AX(k).name)}</span><span class="mut num" style="margin-inline-start:auto">${hr(st.m[k])} از ${hr(b)} ساعت</span></div><div class="bar" style="margin-top:6px"><i style="width:${b ? Math.min(100, st.m[k] / b * 100) : 0}%"></i></div></div>`; }).join('')}</div></section>`;
